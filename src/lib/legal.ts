@@ -33,8 +33,8 @@ export function legalSettingsKey(page: LegalPage): string {
 const TRADER = {
   nameEn: "Nordkins Ltd.",
   nameBg: "Нордкинс ЕООД",
-  addressEn: "65 Vasil Levski str., Sofia [postal code], Bulgaria",
-  addressBg: "ул. „Васил Левски“ 65, София [пощенски код], България",
+  addressEn: "65 Vasil Levski str., Sofia 1142, Bulgaria",
+  addressBg: "ул. „Васил Левски“ 65, София 1142, България",
   email: "d.boqdzhieva@gmail.com",
 };
 
@@ -80,9 +80,9 @@ never sees or stores your card details.
 
 ## Delivery
 
-Orders are dispatched within [N] working days. Delivery within Bulgaria
-typically takes [N] working days; elsewhere in the EU, [N]. These are estimates,
-not guarantees.
+Orders are dispatched within 3–5 working days. Delivery within Bulgaria
+typically takes a further 1–2 working days; elsewhere in the EU, 7–14. These are
+estimates, not guarantees.
 
 ## Cancelling and returns
 
@@ -127,8 +127,8 @@ Stripe; магазинът не вижда и не съхранява данни
 
 ## Доставка
 
-Поръчките се изпращат в рамките на [N] работни дни. Доставката в България
-обикновено отнема [N] работни дни, а в останалата част от ЕС — [N]. Това са
+Поръчките се изпращат в рамките на 3–5 работни дни. Доставката в България
+обикновено отнема още 1–2 работни дни, а в останалата част от ЕС — 7–14. Това са
 ориентировъчни срокове.
 
 ## Отказ и връщане

@@ -23,6 +23,14 @@ const FIELDS: {
     label: "Rest of the EU",
     hint: "One flat rate for every other EU country.",
   },
+  {
+    key: "perExtraItem",
+    label: "Extra per additional item",
+    hint:
+      "Added for every item after the first, in any zone. Postage is one " +
+      "charge per order, which suits one print and not thirty. Leave at 0 to " +
+      "keep a single flat rate however large the order.",
+  },
 ];
 
 /**

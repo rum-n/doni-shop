@@ -11,10 +11,15 @@ import {
   type ShippingZone,
 } from "@/lib/shipping";
 import { getShippingRates } from "@/lib/shipping-server";
+import { db as database } from "@/lib/db";
+import {
+  MAX_LINES,
+  encodeLines,
+  parseLines,
+  totalQuantity,
+} from "@/lib/cart";
 
-// Stripe caps a metadata value at 500 characters. A 24-character ObjectId plus
-// a separator is 25, so this many ids always fit.
-const MAX_ITEMS = 19;
+
 
 // Stripe's own ceiling on `product_data.images`. Deliberately separate from
 // MAX_ARTWORK_IMAGES: if the shop ever allows more images per listing, the
@@ -35,31 +40,31 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    // `artworkIds` is the cart; `artworkId` is the single-item "Buy now" path.
-    const requested: unknown = Array.isArray(body.artworkIds)
-      ? body.artworkIds
-      : body.artworkId
-      ? [body.artworkId]
-      : [];
+    // The send-a-card service is its own path: the address and message are
+    // already stored against a draft, so Stripe collects no address and the
+    // postage and writing fee ride as line items.
+    if (typeof body.cardDraftId === "string" && body.cardDraftId) {
+      return cardCheckout(request, body);
+    }
 
-    const artworkIds = Array.from(
-      new Set(
-        (requested as unknown[]).filter(
-          (id): id is string => typeof id === "string" && /^[0-9a-fA-F]{24}$/.test(id)
-        )
-      )
+    // `items` is the cart. `artworkIds` and `artworkId` are the older shapes,
+    // kept so a page open from before this change still checks out.
+    const lines = parseLines(
+      body.items ?? body.artworkIds ?? (body.artworkId ? [body.artworkId] : [])
     );
 
-    if (artworkIds.length === 0) {
+    const artworkIds = lines.map((line) => line.id);
+
+    if (lines.length === 0) {
       return NextResponse.json(
         { message: "No artwork was selected" },
         { status: 400 }
       );
     }
 
-    if (artworkIds.length > MAX_ITEMS) {
+    if (lines.length > MAX_LINES) {
       return NextResponse.json(
-        { message: `A single order can hold at most ${MAX_ITEMS} items` },
+        { message: `A single order can hold at most ${MAX_LINES} different items` },
         { status: 400 }
       );
     }
@@ -111,7 +116,11 @@ export async function POST(request: Request) {
     // browser could be edited to zero.
     const rates = await getShippingRates();
 
-    const shippingOptions = optionsForZone(zone, rates).map((option) => ({
+    const shippingOptions = optionsForZone(
+      zone,
+      rates,
+      totalQuantity(lines)
+    ).map((option) => ({
       shipping_rate_data: {
         type: "fixed_amount" as const,
         display_name: option.label,
@@ -125,6 +134,9 @@ export async function POST(request: Request) {
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: artworks.map((artwork) => {
+        const quantity =
+          lines.find((line) => line.id === artwork.id)?.quantity ?? 1;
+
         const description =
           typeof artwork.description === "string"
             ? artwork.description
@@ -144,7 +156,7 @@ export async function POST(request: Request) {
             },
             unit_amount: Math.round(artwork.price * 100),
           },
-          quantity: 1,
+          quantity,
         };
       }),
       mode: "payment",
@@ -167,7 +179,8 @@ export async function POST(request: Request) {
           ? `${baseUrl}/${locale}/artwork/${artworks[0].slug}`
           : `${baseUrl}/${locale}/cart`,
       metadata: {
-        artworkIds: artworkIds.join(","),
+        // id:qty pairs, so the webhook records what was actually bought.
+        artworkIds: encodeLines(lines),
         shippingZone: zone,
       },
     });
@@ -180,4 +193,103 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+/**
+ * Checkout for one hand-written card.
+ *
+ * Everything chargeable is re-read from the draft row and the database: the
+ * browser sends only the draft id.
+ */
+async function cardCheckout(
+  request: Request,
+  body: { cardDraftId?: unknown; locale?: unknown }
+) {
+  const draftId =
+    typeof body.cardDraftId === "string" ? body.cardDraftId : "";
+
+  if (!/^[0-9a-f]{32}$/.test(draftId)) {
+    return NextResponse.json({ message: "Unknown card" }, { status: 400 });
+  }
+
+  const draft = await database.cardOrder.findUnique({
+    where: { draftId },
+    include: {
+      artwork: { select: { id: true, title: true, slug: true, inStock: true, price: true, images: true } },
+    },
+  });
+
+  if (!draft || draft.orderId) {
+    return NextResponse.json({ message: "Unknown card" }, { status: 404 });
+  }
+
+  if (draft.expiresAt < new Date()) {
+    return NextResponse.json(
+      { message: "This card expired. Please fill the form again." },
+      { status: 410 }
+    );
+  }
+
+  if (!draft.artwork.inStock) {
+    return NextResponse.json(
+      { message: "That card is out of stock" },
+      { status: 409 }
+    );
+  }
+
+  const locale: Stripe.Checkout.SessionCreateParams.Locale =
+    typeof body.locale === "string" &&
+    (routing.locales as readonly string[]).includes(body.locale)
+      ? (body.locale as Stripe.Checkout.SessionCreateParams.Locale)
+      : (routing.defaultLocale as Stripe.Checkout.SessionCreateParams.Locale);
+
+  const baseUrl = resolveBaseUrl(request);
+  const money = (amount: number) => Math.round(amount * 100);
+
+  const images = (draft.artwork.images as { url?: string }[] | null)
+    ?.map((image) => image?.url)
+    .filter((url): url is string => typeof url === "string")
+    .slice(0, STRIPE_MAX_PRODUCT_IMAGES);
+
+  const session = await stripe.checkout.sessions.create({
+    payment_method_types: ["card"],
+    line_items: [
+      {
+        price_data: {
+          currency: "eur",
+          product_data: { name: draft.artwork.title, ...(images?.length ? { images } : {}) },
+          unit_amount: money(draft.artwork.price),
+        },
+        quantity: 1,
+      },
+      {
+        price_data: {
+          currency: "eur",
+          product_data: { name: "Hand-writing and handling" },
+          unit_amount: money(draft.serviceFee),
+        },
+        quantity: 1,
+      },
+      {
+        price_data: {
+          currency: "eur",
+          product_data: { name: `Postage to ${draft.country}` },
+          unit_amount: money(draft.postage),
+        },
+        quantity: 1,
+      },
+    ],
+    mode: "payment",
+    locale,
+    // No address collection: the card goes to an address already given on this
+    // site, which may not be the buyer's at all.
+    success_url: `${baseUrl}/${locale}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${baseUrl}/${locale}/send-a-card`,
+    metadata: {
+      cardDraftId: draftId,
+      artworkIds: `${draft.artworkId}:1`,
+    },
+  });
+
+  return NextResponse.json({ sessionId: session.id, url: session.url });
 }

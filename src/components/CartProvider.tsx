@@ -13,22 +13,31 @@ import {
   isShippingZone,
   type ShippingZone,
 } from "@/lib/shipping";
+import { MAX_LINE_QUANTITY, parseQuantity } from "@/lib/cart";
 
 export interface CartItem {
   id: string;
   slug: string;
   title: string;
+  /** Per unit. */
   price: number;
   image: string | null;
+  quantity: number;
 }
 
 interface CartContextValue {
   items: CartItem[];
   /** False until the stored cart has been read, so the UI can avoid flicker. */
   ready: boolean;
+  /** Items, not lines — two of one print counts as two. */
   count: number;
+  /** Lines, for "3 items in 2 products" style copy. */
+  lineCount: number;
   total: number;
+  /** Adds the item, or increases an existing line by its quantity. */
   add: (item: CartItem) => void;
+  /** Sets a line's quantity outright; 0 or less removes it. */
+  setQuantity: (id: string, quantity: number) => void;
   remove: (id: string) => void;
   clear: () => void;
   has: (id: string) => boolean;
@@ -59,6 +68,14 @@ function isCartItem(value: unknown): value is CartItem {
 }
 
 /**
+ * Carts saved before quantities existed have no `quantity` field. Reading one
+ * must not drop it, so the missing value becomes 1.
+ */
+function withQuantity(item: CartItem): CartItem {
+  return { ...item, quantity: parseQuantity(item.quantity) ?? 1 };
+}
+
+/**
  * Holds the cart in localStorage. Every piece in the shop is one of a kind, so
  * a cart is a set of artwork ids with no quantities: adding something twice is
  * the same as adding it once.
@@ -77,7 +94,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          setItems(parsed.filter(isCartItem));
+          setItems(parsed.filter(isCartItem).map(withQuantity));
         }
       }
 
@@ -104,10 +121,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, ready]);
 
   const add = useCallback((item: CartItem) => {
+    const adding = parseQuantity(item.quantity) ?? 1;
+
+    setItems((current) => {
+      const existing = current.find((line) => line.id === item.id);
+
+      if (!existing) return [...current, { ...item, quantity: adding }];
+
+      // Already in the cart: top it up rather than silently doing nothing.
+      return current.map((line) =>
+        line.id === item.id
+          ? {
+              ...line,
+              quantity: Math.min(line.quantity + adding, MAX_LINE_QUANTITY),
+            }
+          : line
+      );
+    });
+  }, []);
+
+  const setQuantity = useCallback((id: string, quantity: number) => {
+    if (quantity < 1) {
+      setItems((current) => current.filter((line) => line.id !== id));
+      return;
+    }
+
+    const next = Math.min(quantity, MAX_LINE_QUANTITY);
+
     setItems((current) =>
-      current.some((existing) => existing.id === item.id)
-        ? current
-        : [...current, item]
+      current.map((line) =>
+        line.id === id ? { ...line, quantity: next } : line
+      )
     );
   }, []);
 
@@ -132,9 +176,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     () => ({
       items,
       ready,
-      count: items.length,
-      total: items.reduce((sum, item) => sum + item.price, 0),
+      count: items.reduce((sum, item) => sum + item.quantity, 0),
+      lineCount: items.length,
+      total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
       add,
+      setQuantity,
       remove,
       clear,
       has: (id: string) => items.some((item) => item.id === id),
@@ -142,7 +188,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       zone,
       setZone,
     }),
-    [items, ready, add, remove, clear, replace, zone, setZone]
+    [items, ready, add, setQuantity, remove, clear, replace, zone, setZone]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

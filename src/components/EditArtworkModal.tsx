@@ -4,13 +4,8 @@ import { useState, useEffect, FormEvent } from 'react';
 import { toast } from 'react-hot-toast';
 import ImageUploader from '@/components/ImageUploader';
 import { MAX_ARTWORK_IMAGES } from '@/lib/artwork';
+import { CATEGORIES } from '@/lib/categories';
 import Image from 'next/image';
-
-const CATEGORIES = [
-  { value: 'prints', label: 'Prints' },
-  { value: 'linocut-stamps', label: 'Linocut Stamps' },
-  { value: 'accessories', label: 'Accessories' },
-];
 
 interface ArtworkFormData {
   id: string;
@@ -326,8 +321,8 @@ export default function EditArtworkModal({ artworkId, onClose, onSave }: EditArt
                       className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                     >
                       {CATEGORIES.map((category) => (
-                        <option key={category.value} value={category.value}>
-                          {category.label}
+                        <option key={category.slug} value={category.slug}>
+                          {category.adminLabel}
                         </option>
                       ))}
                     </select>

@@ -8,6 +8,7 @@ import ImageUploader from "@/components/ImageUploader";
 import { toast } from "react-hot-toast";
 import { ArtworkFormData } from "@/types/Artwork";
 import { MAX_ARTWORK_IMAGES } from "@/lib/artwork";
+import { CATEGORIES } from "@/lib/categories";
 
 export default function NewArtwork() {
   const router = useRouter();
@@ -258,9 +259,11 @@ export default function NewArtwork() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-md"
                 required
               >
-                <option value="prints">Prints</option>
-                <option value="linocut-stamps">Linocut Stamps</option>
-                <option value="accessories">Accessories</option>
+                {CATEGORIES.map((category) => (
+                  <option key={category.slug} value={category.slug}>
+                    {category.adminLabel}
+                  </option>
+                ))}
               </select>
             </div>
 

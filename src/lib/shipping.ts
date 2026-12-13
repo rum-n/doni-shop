@@ -44,12 +44,21 @@ export interface ShippingRates {
   bgAddress: number;
   /** Anywhere else in the EU. */
   eu: number;
+  /**
+   * Added for every item after the first.
+   *
+   * Postage is one charge per order, which is right for one print and wrong
+   * for thirty: a big order is a bigger parcel. Zero keeps the old flat
+   * behaviour, so nothing changes until a value is set.
+   */
+  perExtraItem: number;
 }
 
 export const DEFAULT_RATES: ShippingRates = {
   bgOffice: 3,
   bgAddress: 5,
   eu: 15,
+  perExtraItem: 0,
 };
 
 export function isShippingZone(value: unknown): value is ShippingZone {
@@ -73,6 +82,7 @@ export function readShippingRates(value: unknown): ShippingRates {
     bgOffice: pick("bgOffice"),
     bgAddress: pick("bgAddress"),
     eu: pick("eu"),
+    perExtraItem: pick("perExtraItem"),
   };
 }
 
@@ -83,7 +93,14 @@ export function parseShippingRates(value: unknown): ShippingRates | null {
   const raw = value as Record<string, unknown>;
   const out = {} as ShippingRates;
 
-  for (const key of ["bgOffice", "bgAddress", "eu"] as const) {
+  for (const key of ["bgOffice", "bgAddress", "eu", "perExtraItem"] as const) {
+    // An omitted increment means no increment, so an older client that does
+    // not know about the field can still save the three zone rates.
+    if (key === "perExtraItem" && raw[key] === undefined) {
+      out[key] = 0;
+      continue;
+    }
+
     const n = Number(raw[key]);
     // Zero is a legitimate rate: it means free shipping for that option.
     if (!Number.isFinite(n) || n < 0 || n > 1000) return null;
@@ -102,26 +119,35 @@ export interface ShippingOption {
 /**
  * The options Checkout should offer for a zone.
  *
- * Bulgaria returns two so the buyer picks; the EU returns one.
+ * Bulgaria returns two so the buyer picks; the EU returns one. `itemCount` adds
+ * the per-extra-item amount, so a larger order pays larger postage.
  */
 export function optionsForZone(
   zone: ShippingZone,
-  rates: ShippingRates
+  rates: ShippingRates,
+  itemCount = 1
 ): ShippingOption[] {
+  const perExtra = Number.isFinite(rates.perExtraItem) ? rates.perExtraItem : 0;
+  const extra = Math.max(0, itemCount - 1) * perExtra;
+  const round = (n: number) => Math.round((n + extra) * 100) / 100;
+
   if (zone === "bg") {
     return [
-      { label: "Courier office (Econt / Speedy)", amount: rates.bgOffice },
-      { label: "Delivery to my address", amount: rates.bgAddress },
+      { label: "Courier office (Econt / Speedy)", amount: round(rates.bgOffice) },
+      { label: "Delivery to my address", amount: round(rates.bgAddress) },
     ];
   }
 
-  return [{ label: "Standard delivery within the EU", amount: rates.eu }];
+  return [{ label: "Standard delivery within the EU", amount: round(rates.eu) }];
 }
 
 /** The lowest price for a zone, for the "from €x" line on the cart. */
 export function cheapestForZone(
   zone: ShippingZone,
-  rates: ShippingRates
+  rates: ShippingRates,
+  itemCount = 1
 ): number {
-  return Math.min(...optionsForZone(zone, rates).map((o) => o.amount));
+  return Math.min(
+    ...optionsForZone(zone, rates, itemCount).map((o) => o.amount)
+  );
 }

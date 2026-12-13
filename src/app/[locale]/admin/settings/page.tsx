@@ -6,6 +6,7 @@ import AdminNavbar from '@/components/AdminNavbar';
 import ImageUploader from '@/components/ImageUploader';
 import InstagramStripEditor from '@/components/InstagramStripEditor';
 import ShippingRatesEditor from '@/components/ShippingRatesEditor';
+import CardServiceEditor from '@/components/CardServiceEditor';
 import LegalPagesEditor from '@/components/LegalPagesEditor';
 import LocalizedMarkdownEditor from '@/components/LocalizedMarkdownEditor';
 import { EMPTY_LOCALIZED, type LocalizedText } from '@/lib/localized-setting';
@@ -215,6 +216,11 @@ export default function SiteSettings() {
         <div className="bg-white rounded-lg shadow-md p-6 border border-gray-200 mb-8">
           <h2 className="text-xl font-semibold mb-4">Legal Pages</h2>
           <LegalPagesEditor />
+        </div>
+
+        <div className="bg-white rounded-lg shadow-md p-6 border border-gray-200 mb-8">
+          <h2 className="text-xl font-semibold mb-4">Send a card</h2>
+          <CardServiceEditor />
         </div>
 
         <div className="bg-white rounded-lg shadow-md p-6 border border-gray-200 mb-8">

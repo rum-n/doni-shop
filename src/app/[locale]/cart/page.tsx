@@ -10,6 +10,7 @@ import MainLayout from "@/components/MainLayout";
 import { useCart, type CartItem } from "@/components/CartProvider";
 import { startCheckout, CheckoutError } from "@/lib/checkout";
 import ShippingZonePicker from "@/components/ShippingZonePicker";
+import QuantityStepper from "@/components/QuantityStepper";
 import type { Artwork } from "@/types/Artwork";
 
 export default function CartPage() {
@@ -18,7 +19,7 @@ export default function CartPage() {
   const params = useParams();
   const locale = (params?.locale as string) || "en";
 
-  const { items, ready, total, remove, replace, zone } = useCart();
+  const { items, ready, total, remove, replace, setQuantity, zone } = useCart();
   const [checking, setChecking] = useState(true);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
 
@@ -58,8 +59,10 @@ export default function CartPage() {
           id: artwork.id,
           slug: artwork.slug,
           title: artwork.title,
+          // Refreshed from the database; the shopper's quantity is theirs.
           price: artwork.price,
           image: artwork.images?.[0]?.url ?? null,
+          quantity: item.quantity,
         });
       }
 
@@ -94,7 +97,7 @@ export default function CartPage() {
 
     try {
       await startCheckout(
-        items.map((item) => item.id),
+        items.map((item) => ({ id: item.id, quantity: item.quantity })),
         locale,
         zone
       );
@@ -159,7 +162,7 @@ export default function CartPage() {
                       )}
                     </div>
 
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <Link
                         href={`/artwork/${item.slug}`}
                         className="block truncate font-light text-ink transition-colors hover:text-ink-muted"
@@ -167,8 +170,21 @@ export default function CartPage() {
                         {item.title}
                       </Link>
                       <p className="meta-text mt-1">
-                        {item.price.toFixed(2)} EUR
+                        {item.price.toFixed(2)} EUR {t("each")}
                       </p>
+
+                      <div className="mt-3 flex items-center gap-4">
+                        <QuantityStepper
+                          value={item.quantity}
+                          label={item.title}
+                          onChange={(next) => setQuantity(item.id, next)}
+                        />
+                        {/* The line total, so the arithmetic is never the
+                            shopper's job. */}
+                        <span className="text-sm text-ink-soft tabular-nums">
+                          {(item.price * item.quantity).toFixed(2)} EUR
+                        </span>
+                      </div>
                     </div>
 
                     <button

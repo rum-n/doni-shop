@@ -3,19 +3,25 @@
  *
  * `label` is a key under the `Navigation` namespace in messages/{en,bg}.json.
  */
+import { CATEGORIES } from "@/lib/categories";
+
 export interface NavItem {
   href: string;
   label: string;
 }
 
 /** Shown in the header bar on desktop. */
-export const HEADER_ITEMS: NavItem[] = [{ href: "/shop", label: "shop" }];
+export const HEADER_ITEMS: NavItem[] = [
+  { href: "/shop", label: "shop" },
+  { href: "/send-a-card", label: "sendACard" },
+];
 
-/** Shown in the floating sidebar on desktop. */
+/**
+ * Shown in the floating sidebar on desktop: every category, then About.
+ * Derived from the category registry so a new category appears here by itself.
+ */
 export const SIDEBAR_ITEMS: NavItem[] = [
-  { href: "/prints", label: "prints" },
-  { href: "/linocut-stamps", label: "linocutStamps" },
-  { href: "/accessories", label: "accessories" },
+  ...CATEGORIES.map((c) => ({ href: `/${c.slug}`, label: c.messageKey })),
   { href: "/about", label: "about" },
 ];
 

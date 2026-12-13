@@ -136,7 +136,12 @@ function SuccessContent() {
                   {item.artwork.title}
                 </Link>
                 <span className="font-light whitespace-nowrap text-ink-muted">
-                  {item.price.toFixed(2)} EUR
+                  {(item.quantity ?? 1) > 1 && (
+                    <span className="mr-2 text-ink-faint">
+                      {item.quantity} ×
+                    </span>
+                  )}
+                  {(item.price * (item.quantity ?? 1)).toFixed(2)} EUR
                 </span>
               </li>
             ))}

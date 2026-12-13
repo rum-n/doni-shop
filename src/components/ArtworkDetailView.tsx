@@ -10,6 +10,8 @@ import AddToCartButton from "@/components/AddToCartButton";
 import ShippingZonePicker from "@/components/ShippingZonePicker";
 import ImageGallery from "@/components/ImageGallery";
 import { describeArtwork } from "@/lib/artwork";
+import { categoryMessageKey } from "@/lib/categories";
+import { CARD_CATEGORY } from "@/lib/greeting-cards";
 
 /**
  * The interactive half of the artwork page.
@@ -25,19 +27,11 @@ export default function ArtworkDetailView({ artwork }: { artwork: Artwork }) {
 
   const getDescription = () => describeArtwork(artwork, locale);
 
-  // Get category name for back button
-  const getCategoryName = () => {
-    if (!artwork?.category) return "Prints";
-
-    switch (artwork.category) {
-      case "linocut-stamps":
-        return locale === "bg" ? "Линогравюри" : "Linocut Stamps";
-      case "accessories":
-        return locale === "bg" ? "Аксесоари" : "Accessories";
-      default:
-        return locale === "bg" ? "Принтове" : "Prints";
-    }
-  };
+  // The back link used to carry hand-written English and Bulgarian strings in
+  // a switch, so a new category silently fell back to "Prints" in both.
+  const nav = useTranslations("Navigation");
+  const sendACard = useTranslations("SendACard");
+  const categoryName = nav(categoryMessageKey(artwork.category));
 
   return (
     <MainLayout currentPath={`/artwork/${slug}`}>
@@ -59,7 +53,7 @@ export default function ArtworkDetailView({ artwork }: { artwork: Artwork }) {
                 clipRule="evenodd"
               />
             </svg>
-            {t("buttons.back")} {getCategoryName()}
+            {t("buttons.back")} {categoryName}
           </Link>
         </div>
 
@@ -169,11 +163,20 @@ export default function ArtworkDetailView({ artwork }: { artwork: Artwork }) {
                     title: artwork.title,
                     price: artwork.price,
                     image: artwork.images?.[0]?.url ?? null,
+                    quantity: 1,
                   }}
                 />
-                <p className="meta-text pt-1">
-                  {t("checkout.secure")}
-                </p>
+                <p className="meta-text pt-1">{t("checkout.secure")}</p>
+
+                {/* Cross-sell into the service, where it is relevant. */}
+                {artwork.category === CARD_CATEGORY && (
+                  <Link
+                    href="/send-a-card"
+                    className="block pt-2 text-sm font-light text-ink-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"
+                  >
+                    {sendACard("navLink")} →
+                  </Link>
+                )}
               </div>
             )}
 

@@ -43,9 +43,25 @@ interface OrderItem {
   };
 }
 
+interface CardOrder {
+  message: string;
+  senderName: string | null;
+  sendToBuyer: boolean;
+  recipientName: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  postalCode: string;
+  country: string;
+  serviceFee: number;
+  postage: number;
+  artwork: { title: string };
+}
+
 interface Order {
   id: string;
   orderNumber: string;
+  cardOrder?: CardOrder | null;
   total: number;
   shippingCost?: number | null;
   shippingMethod?: string | null;
@@ -283,6 +299,56 @@ export default function OrderDetailsModal({
                 </div>
               </div>
 
+              {/* The whole point of the service: what to write, and where to
+                  send it. Put above the line items so it cannot be missed. */}
+              {order.cardOrder && (
+                <div className="mb-6 rounded-lg border-2 border-amber-300 bg-amber-50 p-5">
+                  <h3 className="text-lg font-semibold mb-1">
+                    Hand-write this card
+                  </h3>
+                  <p className="text-sm text-gray-600 mb-4">
+                    {order.cardOrder.artwork.title}
+                    {order.cardOrder.sendToBuyer &&
+                      " — the buyer is giving this in person, so it goes to them"}
+                  </p>
+
+                  <div className="rounded-md border border-amber-200 bg-white p-4">
+                    <p className="whitespace-pre-line text-gray-900">
+                      {order.cardOrder.message}
+                    </p>
+                    {order.cardOrder.senderName && (
+                      <p className="mt-3 text-gray-700">
+                        — {order.cardOrder.senderName}
+                      </p>
+                    )}
+                  </div>
+
+                  <h4 className="text-xs uppercase tracking-wide text-gray-500 mt-4 mb-1">
+                    Post to
+                  </h4>
+                  <address className="text-sm not-italic leading-relaxed text-gray-900">
+                    {order.cardOrder.recipientName}
+                    <br />
+                    {order.cardOrder.line1}
+                    <br />
+                    {order.cardOrder.line2 && (
+                      <>
+                        {order.cardOrder.line2}
+                        <br />
+                      </>
+                    )}
+                    {order.cardOrder.postalCode} {order.cardOrder.city}
+                    <br />
+                    {order.cardOrder.country}
+                  </address>
+
+                  <p className="text-xs text-gray-500 mt-3">
+                    Includes {order.cardOrder.serviceFee.toFixed(2)} EUR writing
+                    and {order.cardOrder.postage.toFixed(2)} EUR postage.
+                  </p>
+                </div>
+              )}
+
               <h3 className="text-lg font-semibold mb-3">Order Items</h3>
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -345,8 +411,13 @@ export default function OrderDetailsModal({
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="text-sm text-gray-900">
-                            {item.price.toFixed(2)} EUR
+                            {(item.price * (item.quantity ?? 1)).toFixed(2)} EUR
                           </div>
+                          {(item.quantity ?? 1) > 1 && (
+                            <div className="text-xs text-gray-500">
+                              {item.quantity} × {item.price.toFixed(2)}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}

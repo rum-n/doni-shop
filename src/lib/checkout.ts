@@ -16,7 +16,8 @@ export class CheckoutError extends Error {
 }
 
 export async function startCheckout(
-  artworkIds: string[],
+  /** Lines to buy. A bare id array is still accepted and means one of each. */
+  lines: (string | { id: string; quantity: number })[],
   locale: string,
   /** Shipping zone chosen on the site; Checkout cannot infer it. */
   zone: string
@@ -24,7 +25,7 @@ export async function startCheckout(
   const response = await fetch("/api/checkout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ artworkIds, locale, zone }),
+    body: JSON.stringify({ items: lines, locale, zone }),
   });
 
   let payload: {

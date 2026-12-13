@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { db } from "@/lib/db";
 import stripe from "@/lib/stripe";
 import { sendOrderEmails } from "@/lib/email";
+import { decodeLines, type CartLine } from "@/lib/cart";
 
 export type RecordResult =
   | {
@@ -22,20 +23,19 @@ async function unusablePassword(): Promise<string> {
   return hash(randomBytes(32).toString("hex"), 10);
 }
 
-function readArtworkIds(session: Stripe.Checkout.Session): string[] {
-  // `artworkIds` is what checkout writes today. `artworkId` is kept so that a
-  // session created before the cart existed still becomes an order.
-  const many = session.metadata?.artworkIds;
+/**
+ * The lines this session bought.
+ *
+ * `artworkIds` now holds `id:qty` pairs; `decodeLines` still reads the older
+ * bare-id form, and `artworkId` covers sessions from before the cart existed.
+ */
+function readLines(session: Stripe.Checkout.Session): CartLine[] {
+  const many = decodeLines(session.metadata?.artworkIds);
 
-  if (many) {
-    return many
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
-  }
+  if (many.length > 0) return many;
 
   const one = session.metadata?.artworkId;
-  return one ? [one] : [];
+  return one ? [{ id: one, quantity: 1 }] : [];
 }
 
 /**
@@ -119,9 +119,10 @@ function readShippingAddress(session: Stripe.Checkout.Session) {
 export async function recordCheckoutSession(
   session: Stripe.Checkout.Session
 ): Promise<RecordResult> {
-  const artworkIds = readArtworkIds(session);
+  const lines = readLines(session);
+  const artworkIds = lines.map((line) => line.id);
 
-  if (artworkIds.length === 0) {
+  if (lines.length === 0) {
     // Nothing we can do with this session, and retrying will not help
     return {
       status: "skipped",
@@ -195,10 +196,11 @@ export async function recordCheckoutSession(
       items: {
         create: artworks.map((artwork) => ({
           artwork: { connect: { id: artwork.id } },
-          // The price charged, captured at the time of sale, so later edits
-          // to the artwork never rewrite order history.
+          // The UNIT price charged, captured at the time of sale, so later
+          // edits to the artwork never rewrite order history.
           price: artwork.price,
-          quantity: 1,
+          quantity:
+            lines.find((line) => line.id === artwork.id)?.quantity ?? 1,
         })),
       },
       // `amount_total` already includes postage; shippingCost breaks it out.
@@ -219,7 +221,30 @@ export async function recordCheckoutSession(
 
   // Both emails are best effort: the order is already paid for and saved, so a
   // mail provider outage must not turn into a webhook retry.
-  const email_ = await sendOrderEmails(order, email);
+  const email_ = await sendOrderEmails(order, email, Boolean(session.metadata?.cardDraftId));
+
+  // A card ordered through the send-a-card service: attach its draft, which
+  // holds the message to write and the address to post it to.
+  const cardDraftId = session.metadata?.cardDraftId;
+
+  if (cardDraftId) {
+    try {
+      const linked = await db.cardOrder.updateMany({
+        where: { draftId: cardDraftId, orderId: null },
+        data: { orderId: order.id },
+      });
+
+      if (linked.count === 0) {
+        // The order stands — the buyer paid — but nobody knows what to write.
+        console.error(
+          `Order ${order.id} references card draft ${cardDraftId}, which is ` +
+            `missing or already linked. It needs manual resolution.`
+        );
+      }
+    } catch (error) {
+      console.error(`Could not link card draft ${cardDraftId}:`, error);
+    }
+  }
 
   return {
     status: "created",

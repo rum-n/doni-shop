@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { routing } from "@/i18n/routing";
+import { CATEGORIES } from "@/lib/categories";
 
 const STATIC_PATHS = [
   "",
   "/shop",
-  "/prints",
-  "/linocut-stamps",
-  "/accessories",
+  "/send-a-card",
+  ...CATEGORIES.map((c) => `/${c.slug}`),
   "/about",
   "/terms",
   "/privacy",

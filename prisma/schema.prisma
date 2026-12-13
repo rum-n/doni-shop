@@ -34,6 +34,7 @@ model Artwork {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   orderItems  OrderItem[]
+  cardOrders  CardOrder[]
 }
 
 model Order {
@@ -52,8 +53,46 @@ model Order {
   /// Matters for fulfilment: it says where the parcel goes.
   shippingMethod  String?
   paymentIntent   String? // Stripe payment intent ID
+  /// Set when the order came through the "send a card" service.
+  cardOrder       CardOrder?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+}
+
+/// A card to be hand-written and posted on the buyer's behalf.
+///
+/// Written before payment, because the message and address are collected on
+/// this site rather than in Stripe — hosted Checkout has nowhere to put them,
+/// and a private message to a third party has no business in a payment
+/// processor. `draftId` rides in the session metadata and the webhook links the
+/// row to its Order. Drafts that are never paid for expire.
+model CardOrder {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// Unguessable; the only handle on this row until an order exists.
+  draftId       String   @unique
+  artwork       Artwork  @relation(fields: [artworkId], references: [id])
+  artworkId     String   @db.ObjectId
+  /// What gets hand-written inside the card.
+  message       String
+  /// Optional "signed from".
+  senderName    String?
+  /// True when the buyer wants it sent to themselves to give in person.
+  sendToBuyer   Boolean  @default(false)
+  recipientName String
+  line1         String
+  line2         String?
+  city          String
+  postalCode    String
+  country       String
+  /// Charged alongside the card: the writing fee and the postage.
+  serviceFee    Float
+  postage       Float
+  order         Order?   @relation(fields: [orderId], references: [id])
+  orderId       String?  @unique @db.ObjectId
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 model OrderItem {

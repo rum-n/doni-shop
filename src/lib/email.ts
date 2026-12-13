@@ -65,11 +65,13 @@ function itemRows(order: OrderWithItems): string {
           <td style="padding:10px 0;border-bottom:1px solid #e2e8f0;">
             <div style="color:#1e293b;">${escape(item.artwork.title)}</div>
             <div style="color:#64748b;font-size:13px;">
-              ${escape(item.artwork.medium)}, ${item.artwork.year}
+              ${escape(item.artwork.medium)}, ${item.artwork.year}${
+                item.quantity > 1 ? ` &middot; ${item.quantity} ×` : ""
+              }
             </div>
           </td>
           <td style="padding:10px 0;border-bottom:1px solid #e2e8f0;text-align:right;color:#334155;white-space:nowrap;">
-            ${money(item.price)}
+            ${money(item.price * item.quantity)}
           </td>
         </tr>`
     )
@@ -144,7 +146,8 @@ async function sendBuyerEmail(
 /** Tells the shop owner there is something to pack. */
 async function sendOwnerEmail(
   order: OrderWithItems,
-  buyerEmail: string
+  buyerEmail: string,
+  isCardService = false
 ): Promise<void> {
   const cfg = config();
   if (!cfg) return;
@@ -153,10 +156,15 @@ async function sendOwnerEmail(
     from: cfg.from,
     to: cfg.owner,
     replyTo: buyerEmail,
-    subject: `New order — ${money(order.total)}`,
+    subject: isCardService
+      ? `Card to write — ${money(order.total)}`
+      : `New order — ${money(order.total)}`,
     html: shell(
-      "New order",
-      `From ${buyerEmail}. Reply to this email to reach the buyer.`,
+      isCardService ? "A card to hand-write" : "New order",
+      isCardService
+        ? `From ${buyerEmail}. The message and the address to post it to are ` +
+          `on the order in the admin.`
+        : `From ${buyerEmail}. Reply to this email to reach the buyer.`,
       orderBlock(order)
     ),
   });
@@ -170,7 +178,9 @@ async function sendOwnerEmail(
  */
 export async function sendOrderEmails(
   order: OrderWithItems,
-  buyerEmail: string
+  buyerEmail: string,
+  /** True when this order is a card to hand-write and post. */
+  isCardService = false
 ): Promise<{ sent: boolean; reason?: string }> {
   if (!config()) {
     return {
@@ -184,7 +194,7 @@ export async function sendOrderEmails(
   // buyer's address bounces, and the other way round.
   const results = await Promise.allSettled([
     sendBuyerEmail(order, buyerEmail),
-    sendOwnerEmail(order, buyerEmail),
+    sendOwnerEmail(order, buyerEmail, isCardService),
   ]);
 
   const failures = results

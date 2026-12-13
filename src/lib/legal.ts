@@ -84,6 +84,13 @@ Orders are dispatched within 3–5 working days. Delivery within Bulgaria
 typically takes a further 1–2 working days; elsewhere in the EU, 7–14. These are
 estimates, not guarantees.
 
+## Cards written and sent for you
+
+**Send a card** is a service as well as a product: the message you type is
+written out by hand and the card is posted to the address you give. Dispatch
+takes [N] working days, because each card is written individually. The price
+shown before payment is the card, the writing and the postage together.
+
 ## Cancelling and returns
 
 You have a 14-day right of withdrawal. See the [returns and refunds](/returns)
@@ -131,6 +138,14 @@ Stripe; магазинът не вижда и не съхранява данни
 обикновено отнема още 1–2 работни дни, а в останалата част от ЕС — 7–14. Това са
 ориентировъчни срокове.
 
+## Картички, изписани и изпратени от нас
+
+**Изпратете картичка** е услуга, не само продукт: съобщението, което въведете,
+се изписва на ръка, а картичката се изпраща на посочения адрес. Изпращането
+отнема [N] работни дни, тъй като всяка картичка се изписва индивидуално.
+Цената, показана преди плащането, включва картичката, изписването и пощенските
+разходи.
+
 ## Отказ и връщане
 
 Имате право на отказ в 14-дневен срок. Вижте страницата
@@ -166,6 +181,14 @@ hash of your IP address, browser and the current date, which cannot be reversed
 and is useless tomorrow. It also records which page was viewed, how long it was
 open, your referring website's domain, your device type and your language. None
 of this identifies you or follows you to other sites.
+
+## When you send a card to someone else
+
+Ordering through **Send a card** means giving us another person's name and
+address, and a message for them. Those are used for one thing: writing the card
+and posting it. The recipient is not added to any list, is not contacted again,
+and their details are deleted [N] days after the card is sent. The message is
+read only to write it out.
 
 ## Who else processes your data
 
@@ -207,6 +230,14 @@ ${TRADER.nameBg}, ${TRADER.addressBg}. Имейл: ${TRADER.email}.
 разгледаната страница, времето върху нея, домейнът на препращащия сайт, типът
 устройство и езикът. Тези данни не ви идентифицират и не ви проследяват в други
 сайтове.
+
+## Когато изпращате картичка на друг човек
+
+Поръчката през **Изпратете картичка** означава, че ни предоставяте име и адрес
+на друго лице, както и съобщение за него. Те се използват само за изписването
+и изпращането на картичката. Получателят не се добавя към списъци, не получава
+други съобщения, а данните му се изтриват [N] дни след изпращането.
+Съобщението се прочита единствено за да бъде изписано.
 
 ## Кой друг обработва данните
 
@@ -267,9 +298,11 @@ ${TRADER.nameEn}, ${TRADER.addressEn}.
 
 ## Exceptions
 
-Items made to your specification or clearly personalised — a commission — are
-excluded from the right of withdrawal. [Remove this section if you take no
-commissions.]`,
+Items made to your specification or clearly personalised are excluded from the
+right of withdrawal. That covers commissions, and cards ordered through **Send
+a card**: once your message has been written by hand it cannot be resold, so it
+cannot be returned. This is pointed out before you pay. It does not affect your
+rights if the card arrives damaged or is not what you ordered.`,
     bg: `${TODO_BG}
 
 ## Право на отказ в 14-дневен срок
@@ -307,7 +340,11 @@ ${TRADER.nameBg}, ${TRADER.addressBg}.
 
 ## Изключения
 
-Артикули, изработени по ваша заявка или явно персонализирани — индивидуална
-поръчка — са изключени от правото на отказ.`,
+Артикули, изработени по ваша заявка или явно персонализирани, са изключени от
+правото на отказ. Това важи за индивидуалните поръчки и за картичките,
+поръчани през **Изпратете картичка**: след като съобщението ви бъде изписано
+на ръка, картичката не може да бъде препродадена и съответно не подлежи на
+връщане. Това е посочено преди плащането. Не засяга правата ви, ако картичката
+пристигне повредена или не отговаря на поръчаното.`,
   },
 };

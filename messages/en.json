@@ -63,9 +63,11 @@
   },
   "Navigation": {
     "shop": "Shop",
+    "sendACard": "Send a card",
     "prints": "Prints",
     "linocutStamps": "Linocut Stamps",
     "accessories": "Accessories",
+    "greetingCards": "Greeting Cards",
     "about": "About",
     "cart": "Cart"
   },
@@ -99,7 +101,11 @@
     },
     "outOfStockBadge": "Out of stock",
     "noArtworks": "No artworks in this category yet.",
-    "noImage": "No image available"
+    "noImage": "No image available",
+    "greetingCards": {
+      "title": "Greeting Cards",
+      "description": "Hand-printed cards for the occasions worth marking."
+    }
   },
   "BuyButton": {
     "text": "Buy now",
@@ -119,7 +125,12 @@
     "removed": "“{title}” was removed from your cart",
     "unavailableRemoved": "No longer available, removed from your cart: {titles}",
     "checkoutFailed": "Checkout could not be started. Please try again.",
-    "shippingNote": "Secure checkout • Shipping within the EU"
+    "shippingNote": "Secure checkout • Shipping within the EU",
+    "quantity": "Quantity",
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity",
+    "each": "each",
+    "maxReached": "Maximum {max} per item"
   },
   "CheckoutSuccess": {
     "title": "Thank you for your purchase!",
@@ -164,5 +175,47 @@
     "returns": "Returns & Refunds",
     "footerHeading": "Information",
     "draftNotice": "This page has not been finalised yet."
+  },
+  "SendACard": {
+    "title": "Send a card",
+    "intro": "Choose a card, write your message, and I'll write it out by hand and post it for you.",
+    "navLink": "Send a card",
+    "step1": "Choose a card",
+    "step2": "Your message",
+    "step3": "Where it goes",
+    "messageLabel": "Message",
+    "messagePlaceholder": "Happy birthday — thinking of you today.",
+    "messageHint": "Written by hand, so keep it to what fits inside a card.",
+    "charactersLeft": "{count} characters left",
+    "senderLabel": "Signed from (optional)",
+    "sendToRecipient": "Post it to the recipient",
+    "sendToMe": "Send it to me to give in person",
+    "recipientName": "Recipient's name",
+    "yourName": "Your name",
+    "line1": "Street and number",
+    "line2": "Apartment, floor (optional)",
+    "city": "City",
+    "postalCode": "Postal code",
+    "country": "Country",
+    "summary": "What you'll pay",
+    "cardPrice": "Card",
+    "serviceFee": "Hand-writing and handling",
+    "postage": "Postage",
+    "total": "Total",
+    "submit": "Continue to payment",
+    "processing": "Processing...",
+    "noCards": "No cards are available at the moment.",
+    "noWithdrawal": "Because the card is written by hand for you, it can't be returned once written. This doesn't affect your rights if it arrives damaged.",
+    "errors": {
+      "artwork": "Please choose a card.",
+      "message": "Please write a message.",
+      "messageLength": "That message is too long to fit on the card.",
+      "recipientName": "Please give a name.",
+      "line1": "Please give a street address.",
+      "city": "Please give a city.",
+      "postalCode": "Please give a postal code.",
+      "country": "Please choose a country we post to.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

@@ -32,16 +32,34 @@ export async function findArtwork(slugOrId: string): Promise<Artwork | null> {
 export async function listArtworks(options?: {
   category?: string;
   inStock?: boolean;
+  featured?: boolean;
+  limit?: number;
 }): Promise<Artwork[]> {
-  const where: { category?: string; inStock?: boolean } = {};
+  const where: { category?: string; inStock?: boolean; featured?: boolean } = {};
 
   if (options?.category) where.category = options.category;
   if (typeof options?.inStock === "boolean") where.inStock = options.inStock;
+  if (typeof options?.featured === "boolean") where.featured = options.featured;
 
   const rows = await db.artwork.findMany({
     where: Object.keys(where).length > 0 ? where : undefined,
     orderBy: { createdAt: "desc" },
+    ...(options?.limit ? { take: options.limit } : {}),
   });
 
   return rows.map(normalizeArtwork);
+}
+
+/**
+ * Artworks for the homepage.
+ *
+ * Prefers the ones flagged `featured`, and falls back to the newest in-stock
+ * pieces when nothing is flagged — so the homepage is never an empty heading.
+ */
+export async function listHomepageArtworks(limit = 6): Promise<Artwork[]> {
+  const featured = await listArtworks({ featured: true, inStock: true, limit });
+
+  if (featured.length > 0) return featured;
+
+  return listArtworks({ inStock: true, limit });
 }

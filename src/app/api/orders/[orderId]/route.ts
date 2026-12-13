@@ -22,6 +22,11 @@ export async function GET(
             artwork: true,
           },
         },
+        // Present only for the send-a-card service: the message to write and
+        // the address to post it to.
+        cardOrder: {
+          include: { artwork: { select: { title: true } } },
+        },
       },
     });
 

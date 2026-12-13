@@ -27,7 +27,7 @@ export default function ShippingZonePicker({
   compact?: boolean;
 }) {
   const t = useTranslations("Shipping");
-  const { zone, setZone } = useCart();
+  const { zone, setZone, count } = useCart();
   const [rates, setRates] = useState<ShippingRates>(DEFAULT_RATES);
 
   useEffect(() => {
@@ -46,8 +46,10 @@ export default function ShippingZonePicker({
     load();
   }, []);
 
-  const options = optionsForZone(zone, rates);
-  const cheapest = cheapestForZone(zone, rates);
+  // Postage scales with the order, so quote it for what is in the cart.
+  const itemCount = Math.max(1, count);
+  const options = optionsForZone(zone, rates, itemCount);
+  const cheapest = cheapestForZone(zone, rates, itemCount);
 
   return (
     <div className={compact ? "" : "mb-6"}>
